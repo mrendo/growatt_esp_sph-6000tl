@@ -1,0 +1,160 @@
+groups:
+  - name: growatt_alerts
+    rules:
+
+      # ---- Inverter Health ----
+      - alert: GrowattInverterFault
+        expr: growatt_has_fault == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Growatt inverter fault detected"
+          description: "Inverter fault code: {{ $value }}. Check the inverter display."
+
+      - alert: GrowattInverterWarning
+        expr: growatt_has_warning == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Growatt inverter warning"
+          description: "Inverter warning code active. Check the inverter display."
+
+      - alert: GrowattInverterOffline
+        expr: absent(growatt_inverter_status) or time() - timestamp(growatt_inverter_status) > 60
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Growatt inverter offline"
+          description: "No data received from inverter for more than 60 seconds."
+
+      - alert: GrowattInverterStandby
+        expr: growatt_inverter_status == 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Growatt inverter in standby"
+          description: "Inverter has been in standby mode for more than 5 minutes."
+
+      # ---- Temperature ----
+      - alert: GrowattInverterOvertemp
+        expr: growatt_inverter_temperature > 75
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Growatt inverter overtemperature"
+          description: "Inverter temperature is {{ $value }}°C (threshold: 75°C)."
+
+      - alert: GrowattInverterHighTemp
+        expr: growatt_inverter_temperature > 60
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Growatt inverter high temperature"
+          description: "Inverter temperature is {{ $value }}°C (threshold: 60°C)."
+
+      - alert: GrowattBatteryHighTemp
+        expr: growatt_battery_temperature > 45
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Growatt battery high temperature"
+          description: "Battery temperature is {{ $value }}°C (threshold: 45°C)."
+
+      # ---- Battery ----
+      - alert: GrowattBatteryLow
+        expr: growatt_battery_soc < 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Growatt battery low"
+          description: "Battery SOC is {{ $value }}% (threshold: 10%)."
+
+      - alert: GrowattBatteryCritical
+        expr: growatt_battery_soc < 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Growatt battery critically low"
+          description: "Battery SOC is {{ $value }}% (threshold: 5%). Imminent shutdown risk."
+
+      - alert: GrowattBatteryNotCharging
+        expr: |
+          growatt_battery_soc < 20
+          and growatt_charge_power < 10
+          and growatt_discharge_power < 10
+          and hour() >= 6
+          and hour() <= 22
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Growatt battery not charging during daytime"
+          description: "Battery SOC is {{ $value }}% and not charging during daylight hours."
+
+      # ---- Grid ----
+      - alert: GrowattHighGridImport
+        expr: growatt_ac_power_to_user > 5000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High grid import detected"
+          description: "Importing {{ $value }}W from grid for more than 10 minutes."
+
+      - alert: GrowattGridFrequencyHigh
+        expr: growatt_grid_frequency > 50.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Grid frequency high"
+          description: "Grid frequency is {{ $value }}Hz (threshold: 50.5Hz)."
+
+      - alert: GrowattGridFrequencyLow
+        expr: growatt_grid_frequency < 49.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Grid frequency low"
+          description: "Grid frequency is {{ $value }}Hz (threshold: 49.5Hz)."
+
+      - alert: GrowattGridVoltageHigh
+        expr: growatt_grid_voltage > 253
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Grid voltage high"
+          description: "Grid voltage is {{ $value }}V (UK limit: 253V)."
+
+      - alert: GrowattGridVoltageLow
+        expr: growatt_grid_voltage < 216
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Grid voltage low"
+          description: "Grid voltage is {{ $value }}V (UK limit: 216V)."
+
+      # ---- PV ----
+      - alert: GrowattNoPVDuringDay
+        expr: |
+          growatt_pv_total_power < 50
+          and hour() >= 9
+          and hour() <= 16
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No PV generation during peak hours"
+          description: "PV generating only {{ $value }}W between 09:00-16:00. Check panels/inverter."

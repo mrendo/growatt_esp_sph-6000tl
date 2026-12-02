@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growatt SPH-6000TL</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #1a1d27; --border: #2a2d3e;
+    --text: #e2e8f0; --muted: #8892a4; --accent: #4ade80;
+    --yellow: #fbbf24; --blue: #60a5fa; --red: #f87171;
+    --orange: #fb923c; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: .75rem 1rem; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 1.1rem; font-weight: 600; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 6px; }
+  .status-dot.offline { background: var(--red); }
+  nav { display: flex; gap: 0; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { background: none; border: none; color: var(--muted); padding: .75rem 1rem; cursor: pointer; font-size: .85rem; border-bottom: 2px solid transparent; transition: all .2s; white-space: nowrap; flex-shrink: 0; min-width: fit-content; }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  nav button:hover { color: var(--text); }
+  .page { display: none; padding: 1rem; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; }
+  /* Desktop: 4 columns, tablet: 2, mobile: 2 small / 1 */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin-bottom: 1rem; }
+  @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); gap: .6rem; } }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .card h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: .5rem; }
+  .stat { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+  @media (max-width: 700px) { .stat { font-size: 1.5rem; } }
+  .stat-unit { font-size: .85rem; color: var(--muted); margin-left: .2rem; }
+  .stat-label { font-size: .78rem; color: var(--muted); margin-top: .25rem; }
+  .pv { color: var(--yellow); }
+  .battery { color: var(--accent); }
+  .grid-color { color: var(--blue); }
+  .load { color: var(--orange); }
+  .temp { color: var(--text); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--border); font-size: .9rem; gap: .5rem; }
+  .row .val { font-weight: 600; text-align: right; flex-shrink: 0; }
+  .row:last-child { border-bottom: none; }
+  .row .val { font-weight: 600; }
+  .badge { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .badge.ok { background: rgba(74,222,128,.15); color: var(--accent); }
+  .badge.warn { background: rgba(251,191,36,.15); color: var(--yellow); }
+  .badge.off { background: rgba(248,113,113,.15); color: var(--red); }
+  .soc-bar { width: 100%; height: 12px; background: var(--border); border-radius: 6px; margin: .5rem 0; overflow: hidden; }
+  .soc-fill { height: 100%; background: var(--accent); border-radius: 6px; transition: width .5s; }
+  /* Controls */
+  .control-group { margin-bottom: 1.5rem; }
+  .control-group h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: .75rem; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .3rem; margin-top: .75rem; }
+  input[type=text], input[type=number], input[type=password], input[type=time], select {
+    width: 100%; padding: .6rem .8rem; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: .9rem;
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .range-val { text-align: right; font-size: .85rem; color: var(--accent); font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .6rem 1.2rem; border-radius: 6px; border: none; cursor: pointer; font-size: .85rem; font-weight: 600; transition: all .2s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--border); border-radius: 24px; cursor: pointer; transition: .3s; }
+  .slider:before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .3s; }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider:before { transform: translateX(20px); }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; margin: .75rem 0; }
+  .slot-row { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+  .slot-label { font-size: .8rem; color: var(--muted); min-width: 50px; }
+  .alert { padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: .85rem; }
+  .alert-success { background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.3); color: var(--accent); }
+  .alert-error { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.3); color: var(--red); }
+  #toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .85rem; font-weight: 600; display: none; z-index: 999; }
+  #toast.ok { background: var(--accent); color: #000; }
+  #toast.err { background: var(--red); color: #fff; }
+  .mode-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .mode-btn { padding: .5rem 1rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: .85rem; transition: all .2s; }
+  .mode-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(74,222,128,.1); }
+  .energy-row { display: flex; justify-content: space-between; padding: .35rem 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+  .energy-row:last-child { border-bottom: none; }
+  .last-updated { font-size: .75rem; color: var(--muted); text-align: right; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>☀️ Growatt SPH-6000TL</h1>
+  <div><span class="status-dot" id="statusDot"></span><span id="statusText">Connecting...</span></div>
+</header>
+<nav>
+  <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+  <button onclick="showPage('battery',this)">Battery</button>
+  <button onclick="showPage('control',this)">Control</button>
+  <button onclick="showPage('schedule',this)">Schedule</button>
+  <button onclick="showPage('energy',this)">Energy</button>
+  <button onclick="showPage('config',this)">Config</button>
+  <button onclick="showPage('registers',this)">Registers</button>
+</nav>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div id="faultBanner" style="display:none" class="alert alert-error">⚠️ <strong>Fault detected:</strong> <span id="faultText"></span></div>
+  <div id="warnBanner" style="display:none" class="alert" style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:var(--yellow)">⚡ <strong>Warning:</strong> <span id="warnText"></span></div>
+  <div class="grid">
+    <div class="card">
+      <h3>☀️ Solar</h3>
+      <div class="stat pv"><span id="pvTotal">--</span><span class="stat-unit">W</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:.3rem;font-size:.78rem">
+        <span style="color:#fbbf24">PV1: <span id="pv1p">--</span>W</span>
+        <span style="color:#fb923c">PV2: <span id="pv2p">--</span>W</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🔋 Battery</h3>
+      <div class="stat battery"><span id="soc">--</span><span class="stat-unit">%</span></div>
+      <div class="soc-bar"><div class="soc-fill" id="socBar" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:.3rem;font-size:.85rem">
+        <span id="battPwrLabel" style="color:var(--accent)">--</span>
+        <span style="color:var(--muted)"><span id="battV">--</span>V</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>⚡ Grid</h3>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:.7rem;color:var(--muted)">Import</div>
+          <div class="stat grid-color"><span id="gridImport">--</span><span class="stat-unit">W</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;margin-top:.4rem;font-size:.95rem">
+          <div style="font-size:.7rem;color:var(--muted)">Export</div>
+          <div class="stat" style="color:var(--yellow)"><span id="gridExport">--</span><span class="stat-unit">W</span></div>
+          <div style="font-size:.78rem;color:var(--muted);margin-top:.3rem"><span id="gridV">--</span>V &nbsp; <span id="gridHz">--</span>Hz</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🏠 Load</h3>
+      <div class="stat load"><span id="loadPwr">--</span><span class="stat-unit">W</span></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Inverter Status</h3>
+      <div class="row"><span>Status</span><span class="val" id="invStatus">--</span></div>
+      <div class="row"><span>Work Mode</span><span class="val" id="workModeTxt">--</span></div>
+      <div class="row"><span>Inverter Time</span><span class="val" id="invTime" style="font-size:.8rem">--</span></div>
+      <div class="row"><span>Inverter Temp</span><span class="val temp" id="invTemp">--°C</span></div>
+      <div class="row"><span>IPM Temp</span><span class="val" id="ipmTemp">--°C</span></div>
+      <div class="row"><span>Boost Temp</span><span class="val" id="boostTemp">--°C</span></div>
+    </div>
+    <div class="card">
+      <h3>PV Detail</h3>
+      <div class="row"><span>PV1 Voltage</span><span class="val" style="color:#fbbf24" id="pv1v">--V</span></div>
+      <div class="row"><span>PV1 Current</span><span class="val" id="pv1a">--A</span></div>
+      <div class="row"><span>PV1 Power</span><span class="val" id="pv1pw">--W</span></div>
+      <div class="row"><span>PV2 Voltage</span><span class="val" style="color:#fb923c" id="pv2v">--V</span></div>
+      <div class="row"><span>PV2 Current</span><span class="val" id="pv2a">--A</span></div>
+      <div class="row"><span>PV2 Power</span><span class="val" id="pv2pw">--W</span></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <h3>Power History (last 20 minutes)</h3>
+    <canvas id="powerChart" style="min-height:200px;max-height:300px"></canvas>
+  </div>
+  <div class="last-updated">Last updated: <span id="lastUpdated">--</span></div>
+</div>
+
+<!-- BATTERY -->
+<div class="page" id="page-battery">
+  <div class="grid">
+    <div class="card">
+      <h3>State of Charge</h3>
+      <div class="stat battery"><span id="soc2">--</span><span class="stat-unit">%</span></div>
+      <div class="soc-bar"><div class="soc-fill" id="socBar2" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <h3>Battery Power</h3>
+      <div class="stat"><span id="battPwr2">--</span><span class="stat-unit">W</span></div>
+      <div class="stat-label" id="battDir">--</div>
+      <div style="font-size:.8rem;color:var(--muted);margin-top:.5rem">AC Charge: <span id="acChargePwr">--</span>W</div>
+    </div>
+    <div class="card">
+      <h3>Battery Voltage</h3>
+      <div class="stat battery"><span id="battV2">--</span><span class="stat-unit">V</span></div>
+    </div>
+    <div class="card">
+      <h3>Battery Temp</h3>
+      <div class="stat temp"><span id="battTemp">--</span><span class="stat-unit">°C</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Battery Detail</h3>
+    <div class="row"><span>Battery State</span><span class="val" id="battState">--</span></div>
+    <div class="row"><span>Charge Power</span><span class="val" id="chgPwr">--W</span></div>
+    <div class="row"><span>Discharge Power</span><span class="val" id="dischgPwr">--W</span></div>
+    <div class="row"><span>Battery First Stop SOC</span><span class="val" id="battStopSoc">--%</span></div>
+    <div class="row"><span>Grid First Stop SOC</span><span class="val" id="gridStopSoc">--%</span></div>
+    <div class="row"><span>AC Charge Enabled</span><span class="val" id="acChgEn">--</span></div>
+    <div class="row"><span>Energy Charged Today</span><span class="val" id="chgToday">--kWh</span></div>
+    <div class="row"><span>Energy Discharged Today</span><span class="val" id="dischgToday">--kWh</span></div>
+    <div class="row"><span>Total Charged</span><span class="val" id="chgTotal">--kWh</span></div>
+    <div class="row"><span>Total Discharged</span><span class="val" id="dischgTotal">--kWh</span></div>
+  </div>
+</div>
+
+<!-- CONTROL -->
+<div class="page" id="page-control">
+  <!-- Top row: always visible -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1rem">
+    <div class="card">
+      <h3>Work Mode</h3>
+      <div class="control-group">
+        <div class="mode-btns">
+          <button class="mode-btn" id="mode0" onclick="setMode(0)">Load First</button>
+          <button class="mode-btn" id="mode1" onclick="setMode(1)">Battery First</button>
+          <button class="mode-btn" id="mode2" onclick="setMode(2)">Grid First</button>
+        </div>
+      </div>
+      <h3 style="margin-top:1rem">Standby</h3>
+      <div class="flex-between">
+        <span style="font-size:.9rem">Put inverter into standby</span>
+        <label class="toggle"><input type="checkbox" id="standbyToggle" onchange="setStandby(this.checked)"><span class="slider"></span></label>
+      </div>
+      <p style="font-size:.75rem;color:var(--red);margin-top:.4rem">⚠️ Standby stops all inverter operation. Use with caution.</p>
+    </div>
+
+    <div class="card">
+      <h3>AC Charge</h3>
+      <div class="flex-between">
+        <span style="font-size:.9rem">Enable AC Charge from Grid</span>
+        <label class="toggle"><input type="checkbox" id="acChargeToggle" onchange="setACCharge(this.checked)"><span class="slider"></span></label>
+      </div>
+      <br>
+      <h3>⚡ EV Charging Mode</h3>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">When your EV is charging, enable this to prevent the battery discharging. It sets the Grid First discharge stop SOC to 100% so the battery never discharges. Disable when EV is unplugged to restore the stop SOC to 10%.</p>
+      <div class="flex-between">
+        <span style="font-size:.9rem">EV Charging Mode</span>
+        <label class="toggle"><input type="checkbox" id="evModeToggle" onchange="setEVMode(this.checked)"><span class="slider"></span></label>
+      </div>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.5rem">Status: <span id="evModeStatus">--</span></p>
+    </div>
+  </div>
+
+  <!-- Battery First settings - shown when mode = 1 -->
+  <div id="batteryFirstPanel" style="display:none">
+    <div style="font-size:.8rem;color:var(--accent);margin-bottom:.5rem">🔋 Battery First mode active</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1rem">
+      <div class="card">
+        <h3>Battery First — Charging</h3>
+        <label>Charge Power Rate: <span class="range-val" id="bfChgPwrVal">--%</span></label>
+        <input type="range" id="bfChgPwr" min="0" max="100" oninput="document.getElementById('bfChgPwrVal').textContent=this.value+'%'">
+        <label>Stop SOC (charge until): <span class="range-val" id="bfStopSocVal">--%</span></label>
+        <input type="range" id="bfStopSoc" min="0" max="100" oninput="document.getElementById('bfStopSocVal').textContent=this.value+'%'">
+        <br><br>
+        <button class="btn btn-primary" onclick="saveBatteryFirst()">Save</button>
+        <button class="btn btn-outline" style="margin-left:.5rem" onclick="verifySettings()">Verify ✓</button>
+      </div>
+
+      <div class="card">
+        <h3>Battery First — AC Charge Schedule</h3>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:.75rem">Time slots when grid charges the battery (e.g. overnight off-peak tariff)</p>
+        <div id="chargeSlotsBF"></div>
+        <br>
+        <button class="btn btn-primary" onclick="saveChargeSchedule()">Save Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grid First settings - shown when mode = 2 -->
+  <div id="gridFirstPanel" style="display:none">
+    <div style="font-size:.8rem;color:var(--blue);margin-bottom:.5rem">⚡ Grid First mode active</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1rem">
+      <div class="card">
+        <h3>Grid First — Discharge</h3>
+        <label>Charge Power Rate: <span class="range-val" id="gfChgPwrVal">--%</span></label>
+        <input type="range" id="gfChgPwr" min="0" max="100" oninput="document.getElementById('gfChgPwrVal').textContent=this.value+'%'">
+        <label>Stop SOC (discharge until): <span class="range-val" id="gfStopSocVal">--%</span></label>
+        <input type="range" id="gfStopSoc" min="0" max="100" oninput="document.getElementById('gfStopSocVal').textContent=this.value+'%'">
+        <br><br>
+        <button class="btn btn-primary" onclick="saveGridFirst()">Save</button>
+        <button class="btn btn-outline" style="margin-left:.5rem" onclick="verifySettings()">Verify ✓</button>
+      </div>
+
+      <div class="card">
+        <h3>Grid First — Discharge Schedule</h3>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:.75rem">Time slots when battery discharges to grid/load</p>
+        <div id="dischargeSlotsBF"></div>
+        <br>
+        <button class="btn btn-primary" onclick="saveDischargeSchedule()">Save Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load First info - shown when mode = 0 -->
+  <div id="loadFirstPanel" style="display:none">
+    <div class="card" style="color:var(--muted);font-size:.9rem">
+      <h3>🏠 Load First — Normal mode active</h3>
+      <p style="margin-top:.5rem">Battery is discharging to power your house, saving grid import. PV charges the battery when generation exceeds load. Enable EV Charging Mode above when plugging in your EV to prevent the battery draining.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="page" id="page-schedule">
+  <div class="grid-2">
+    <div class="card">
+      <h3>🔋 Charge Schedule (Battery First)</h3>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:.75rem">Time slots when the battery charges from the grid (AC charge). Your overnight off-peak tariff slot goes here.</p>
+      <div id="chargeSlots"></div>
+      <br>
+      <button class="btn btn-primary" onclick="saveChargeSchedule()">Save Charge Schedule</button>
+    </div>
+    <div class="card">
+      <h3>⚡ Discharge Schedule (Grid First)</h3>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:.75rem">Time slots when the battery discharges to the grid or load preferentially. Leave empty if not using Grid First mode.</p>
+      <div id="dischargeSlots"></div>
+      <br>
+      <button class="btn btn-primary" onclick="saveDischargeSchedule()">Save Discharge Schedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- ENERGY -->
+<div class="page" id="page-energy">
+  <div class="grid-2">
+    <div class="card">
+      <h3>Today</h3>
+      <div class="energy-row"><span>PV Generation</span><span class="val pv" id="ePvToday">--kWh</span></div>
+      <div class="energy-row"><span>To Grid</span><span class="val grid-color" id="eGridToday">--kWh</span></div>
+      <div class="energy-row"><span>From Grid</span><span class="val" id="eUserToday">--kWh</span></div>
+      <div class="energy-row"><span>Load Consumption</span><span class="val load" id="eLoadToday">--kWh</span></div>
+      <div class="energy-row"><span>Battery Charged</span><span class="val battery" id="eChgToday">--kWh</span></div>
+      <div class="energy-row"><span>Battery Discharged</span><span class="val" id="eDischgToday">--kWh</span></div>
+      <div class="energy-row"><span>AC Charge (Grid→Battery)</span><span class="val" id="eAcChgToday">--kWh</span></div>
+    </div>
+    <div class="card">
+      <h3>Lifetime Totals</h3>
+      <div class="energy-row"><span>Total Generated</span><span class="val pv" id="eTotalGen">--kWh</span></div>
+      <div class="energy-row"><span>Total to Grid</span><span class="val grid-color" id="eTotalGrid">--kWh</span></div>
+      <div class="energy-row"><span>Total from Grid</span><span class="val" id="eTotalUser">--kWh</span></div>
+      <div class="energy-row"><span>Total Load</span><span class="val load" id="eTotalLoad">--kWh</span></div>
+      <div class="energy-row"><span>Total Charged</span><span class="val battery" id="eTotalChg">--kWh</span></div>
+      <div class="energy-row"><span>Total Discharged</span><span class="val" id="eTotalDischg">--kWh</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div class="page" id="page-config">
+  <div class="grid-2">
+    <div class="card">
+      <h3>Network</h3>
+      <label>Hostname</label><input type="text" id="cfgHostname">
+      <br><br>
+      <h3>Inverter</h3>
+      <label>Modbus Slave ID</label><input type="number" id="cfgSlaveId" min="1" max="254">
+      <label>Poll Interval (seconds)</label><input type="number" id="cfgPollInterval" min="2" max="60">
+      <br><br>
+      <h3>Prometheus</h3>
+      <div class="flex-between">
+        <span style="font-size:.9rem">Enable /metrics endpoint</span>
+        <label class="toggle"><input type="checkbox" id="cfgPrometheus"><span class="slider"></span></label>
+      </div>
+      <br>
+      <h3>Inverter Time</h3>
+      <div class="row"><span style="font-size:.9rem">Current inverter time</span><span id="cfgInvTime" style="font-size:.85rem;color:var(--muted)">--</span></div>
+      <br>
+      <button class="btn btn-outline" onclick="syncTime()">🕐 Sync to Browser Time</button>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.4rem">Sets the inverter clock to your browser's current time.</p>
+      <br><br>
+      <button class="btn btn-primary" onclick="saveConfig()">Save Settings</button>
+      <button class="btn btn-outline" style="margin-left:.5rem" onclick="reboot()">Reboot</button>
+      <br><br>
+      <h3>Control Lock</h3>
+      <div class="flex-between" style="margin-top:.5rem">
+        <span style="font-size:.9rem">Lock all inverter controls</span>
+        <label class="toggle"><input type="checkbox" id="cfgControlLocked"><span class="slider"></span></label>
+      </div>
+      <label>PIN to unlock (leave blank for no PIN)</label>
+      <input type="password" id="cfgControlPin" placeholder="Optional PIN" maxlength="6">
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.4rem">When locked, all write operations (mode changes, schedule edits, EV mode etc.) are blocked. Use the PIN to unlock from the UI.</p>
+    </div>
+    <div class="card">
+      <h3>MQTT / Home Assistant</h3>
+      <div class="flex-between">
+        <span style="font-size:.9rem">Enable MQTT</span>
+        <label class="toggle"><input type="checkbox" id="cfgMqttEnabled" onchange="toggleMqttFields()"><span class="slider"></span></label>
+      </div>
+      <div id="mqttFields">
+        <label>Broker IP / Hostname</label><input type="text" id="cfgMqttBroker" placeholder="192.168.0.x">
+        <label>Port</label><input type="number" id="cfgMqttPort" value="1883">
+        <label>Username (optional)</label><input type="text" id="cfgMqttUser">
+        <label>Password (optional)</label><input type="password" id="cfgMqttPass">
+        <label>Device Name</label><input type="text" id="cfgMqttDevice">
+        <label>Topic Prefix</label><input type="text" id="cfgMqttPrefix">
+        <label>HA Discovery Prefix</label><input type="text" id="cfgMqttDiscovery">
+        <label>Publish Interval (seconds)</label><input type="number" id="cfgMqttInterval" min="1" max="60">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTERS -->
+<div class="page" id="page-registers">
+  <div class="grid-2">
+    <div class="card">
+      <h3>Read Registers</h3>
+      <label>Register Type</label>
+      <select id="regType">
+        <option value="input">Input Register (read-only, function 0x04)</option>
+        <option value="holding">Holding Register (read/write, function 0x03)</option>
+      </select>
+      <label>Start Address</label>
+      <input type="number" id="regAddr" value="0" min="0" max="9999">
+      <label>Count (1-40)</label>
+      <input type="number" id="regCount" value="10" min="1" max="40">
+      <br><br>
+      <button class="btn btn-primary" onclick="readRegisters()">Read</button>
+      <div id="regReadResult" style="margin-top:1rem;font-size:.85rem;font-family:monospace;overflow-x:auto"></div>
+    </div>
+
+    <div class="card">
+      <h3>Write Holding Register</h3>
+      <div class="alert" style="background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:var(--yellow);font-size:.8rem;margin-bottom:1rem">
+        ⚠️ Writing incorrect values to registers can affect inverter behaviour. Double-check addresses and values before writing.
+      </div>
+      <label>Register Address</label>
+      <input type="number" id="writeAddr" value="0" min="0" max="9999">
+      <label>Value (decimal)</label>
+      <input type="number" id="writeVal" value="0" min="0" max="65535">
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.4rem">Hex: <span id="writeHex">0x0000</span></p>
+      <br>
+      <button class="btn btn-danger" onclick="writeRegister()">Write Register</button>
+      <div id="regWriteResult" style="margin-top:1rem;font-size:.85rem"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h3>Register History</h3>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:.5rem">Recent reads in this session</p>
+    <div id="regHistory" style="font-size:.8rem;font-family:monospace"></div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h3>📖 Register Reference — Growatt SPH-6000TL</h3>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:1rem">All addresses confirmed on this inverter via live testing. ✏️ = writable holding register, 📖 = read-only input register.</p>
+
+    <h3 style="margin-top:1rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">✏️ Holding Registers (Function 03/06) — General</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-top:.5rem">
+      <tr style="color:var(--muted);border-bottom:1px solid var(--border)">
+        <th style="text-align:left;padding:4px 8px">Addr</th>
+        <th style="text-align:left;padding:4px 8px">Name</th>
+        <th style="text-align:left;padding:4px 8px">Values / Notes</th>
+      </tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">0</td><td style="padding:4px 8px">On/Standby</td><td style="padding:4px 8px;color:var(--muted)">1=On, 0=Standby ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">45–50</td><td style="padding:4px 8px">Inverter Clock</td><td style="padding:4px 8px;color:var(--muted)">Year(−2000), Month, Day, Hour, Min, Sec — writable ✅ confirmed</td></tr>
+    </table>
+
+    <h3 style="margin-top:1rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">✏️ Holding Registers — Grid First Settings</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-top:.5rem">
+      <tr style="color:var(--muted);border-bottom:1px solid var(--border)"><th style="text-align:left;padding:4px 8px">Addr</th><th style="text-align:left;padding:4px 8px">Name</th><th style="text-align:left;padding:4px 8px">Values / Notes</th></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1070</td><td style="padding:4px 8px">Grid First — Charge Power Rate</td><td style="padding:4px 8px;color:var(--muted)">0–100 (%) ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1071</td><td style="padding:4px 8px">Grid First — Stop SOC (discharge until)</td><td style="padding:4px 8px;color:var(--muted)">0–100 (%) ✅ confirmed. Set to 100 to prevent discharge (EV mode)</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1080</td><td style="padding:4px 8px">Grid First Slot 1 — Start Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min. Write sequence: disable(1082=0) → start → stop → enable ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1081</td><td style="padding:4px 8px">Grid First Slot 1 — Stop Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1082</td><td style="padding:4px 8px">Grid First Slot 1 — Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled. Enabling Grid First slot activates Grid First mode</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1083</td><td style="padding:4px 8px">Grid First Slot 2 — Start Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1084</td><td style="padding:4px 8px">Grid First Slot 2 — Stop Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1085</td><td style="padding:4px 8px">Grid First Slot 2 — Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1086</td><td style="padding:4px 8px">Grid First Slot 3 — Start Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1087</td><td style="padding:4px 8px">Grid First Slot 3 — Stop Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1088</td><td style="padding:4px 8px">Grid First Slot 3 — Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled</td></tr>
+    </table>
+
+    <h3 style="margin-top:1rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">✏️ Holding Registers — Battery First Settings</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-top:.5rem">
+      <tr style="color:var(--muted);border-bottom:1px solid var(--border)"><th style="text-align:left;padding:4px 8px">Addr</th><th style="text-align:left;padding:4px 8px">Name</th><th style="text-align:left;padding:4px 8px">Values / Notes</th></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1090</td><td style="padding:4px 8px">Battery First — Charge Power Rate</td><td style="padding:4px 8px;color:var(--muted)">0–100 (%) ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1091</td><td style="padding:4px 8px">Battery First — Stop SOC (charge until)</td><td style="padding:4px 8px;color:var(--muted)">0–100 (%) ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1092</td><td style="padding:4px 8px">Battery First — AC Charge Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1100</td><td style="padding:4px 8px">Battery First Slot 1 — Start Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min. Write sequence: disable(1102=0) → start → stop → enable ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1101</td><td style="padding:4px 8px">Battery First Slot 1 — Stop Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1102</td><td style="padding:4px 8px">Battery First Slot 1 — Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled. Enabling BF slot activates Battery First mode ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1103</td><td style="padding:4px 8px">Battery First Slot 2 — Start Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1104</td><td style="padding:4px 8px">Battery First Slot 2 — Stop Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1105</td><td style="padding:4px 8px">Battery First Slot 2 — Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1106</td><td style="padding:4px 8px">Battery First Slot 3 — Start Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1107</td><td style="padding:4px 8px">Battery First Slot 3 — Stop Time</td><td style="padding:4px 8px;color:var(--muted)">High byte=hour, low byte=min</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--accent)">1108</td><td style="padding:4px 8px">Battery First Slot 3 — Enable</td><td style="padding:4px 8px;color:var(--muted)">1=enabled, 0=disabled</td></tr>
+    </table>
+
+    <h3 style="margin-top:1.5rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">📖 Input Registers (Function 04, read-only)</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-top:.5rem">
+      <tr style="color:var(--muted);border-bottom:1px solid var(--border)">
+        <th style="text-align:left;padding:4px 8px">Addr</th>
+        <th style="text-align:left;padding:4px 8px">Name</th>
+        <th style="text-align:left;padding:4px 8px">Scale / Notes</th>
+      </tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">0</td><td style="padding:4px 8px">Inverter Status</td><td style="padding:4px 8px;color:var(--muted)">0=Waiting, 1=Normal, 3=Fault, 5=PV Charging, 6=AC Charging, 10=Standby</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1–2</td><td style="padding:4px 8px">PV Total Power</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">3</td><td style="padding:4px 8px">PV1 Voltage</td><td style="padding:4px 8px;color:var(--muted)">×0.1 V ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">4</td><td style="padding:4px 8px">PV1 Current</td><td style="padding:4px 8px;color:var(--muted)">×0.1 A ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">5–6</td><td style="padding:4px 8px">PV1 Power</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">7</td><td style="padding:4px 8px">PV2 Voltage</td><td style="padding:4px 8px;color:var(--muted)">×0.1 V ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">8</td><td style="padding:4px 8px">PV2 Current</td><td style="padding:4px 8px;color:var(--muted)">×0.1 A ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">9–10</td><td style="padding:4px 8px">PV2 Power</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">35–36</td><td style="padding:4px 8px">AC Output Power</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">37</td><td style="padding:4px 8px">Grid Frequency</td><td style="padding:4px 8px;color:var(--muted)">×0.01 Hz ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">38</td><td style="padding:4px 8px">Grid Voltage (L1)</td><td style="padding:4px 8px;color:var(--muted)">×0.1 V ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">53–54</td><td style="padding:4px 8px">PV Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">55–56</td><td style="padding:4px 8px">Total Generate Energy (lifetime)</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">59–60</td><td style="padding:4px 8px">PV1 Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">61–62</td><td style="padding:4px 8px">PV1 Energy Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">63–64</td><td style="padding:4px 8px">PV2 Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">65–66</td><td style="padding:4px 8px">PV2 Energy Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">93</td><td style="padding:4px 8px">Inverter Temperature</td><td style="padding:4px 8px;color:var(--muted)">×0.1 °C ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">94</td><td style="padding:4px 8px">IPM Temperature</td><td style="padding:4px 8px;color:var(--muted)">×0.1 °C ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">95</td><td style="padding:4px 8px">Boost Temperature</td><td style="padding:4px 8px;color:var(--muted)">×0.1 °C ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">105–106</td><td style="padding:4px 8px">Fault Code</td><td style="padding:4px 8px;color:var(--muted)">32-bit, 0=no fault ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">107–108</td><td style="padding:4px 8px">Warning Code</td><td style="padding:4px 8px;color:var(--muted)">32-bit, 0=no warning ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1009–1010</td><td style="padding:4px 8px">Battery Discharge Power</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1011–1012</td><td style="padding:4px 8px">Battery Charge Power</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅ confirmed</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1013</td><td style="padding:4px 8px">Battery Voltage</td><td style="padding:4px 8px;color:var(--muted)">×0.1 V ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1014</td><td style="padding:4px 8px">Battery SOC</td><td style="padding:4px 8px;color:var(--muted)">% (no scaling) ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1015–1016</td><td style="padding:4px 8px">Grid Import Power (AC to User)</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅ confirmed via live testing</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1023–1024</td><td style="padding:4px 8px">Grid Export Power (AC to Grid)</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅ confirmed via live testing</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1031–1032</td><td style="padding:4px 8px">Load Power (INV to Local Load)</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 W ✅ confirmed via live testing</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1040</td><td style="padding:4px 8px">Battery Temperature</td><td style="padding:4px 8px;color:var(--muted)">×1.0 °C on this inverter (SPH uses ×1.0 not ×0.1) ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1041</td><td style="padding:4px 8px">Battery State</td><td style="padding:4px 8px;color:var(--muted)">Internal BDC state code (mirrors inverter status codes)</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1042</td><td style="padding:4px 8px">AC Charge Power to Battery</td><td style="padding:4px 8px;color:var(--muted)">×0.1 W — power from grid specifically charging battery ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1044–1045</td><td style="padding:4px 8px">Energy to User Today (grid import)</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1046–1047</td><td style="padding:4px 8px">Energy to User Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1048–1049</td><td style="padding:4px 8px">Energy to Grid Today (export)</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1050–1051</td><td style="padding:4px 8px">Energy to Grid Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1052–1053</td><td style="padding:4px 8px">Discharge Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1054–1055</td><td style="padding:4px 8px">Discharge Energy Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1056–1057</td><td style="padding:4px 8px">Charge Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1058–1059</td><td style="padding:4px 8px">Charge Energy Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1060–1061</td><td style="padding:4px 8px">Local Load Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1062–1063</td><td style="padding:4px 8px">Local Load Energy Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1124–1125</td><td style="padding:4px 8px">AC Charge Energy Today</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">1126–1127</td><td style="padding:4px 8px">AC Charge Energy Total</td><td style="padding:4px 8px;color:var(--muted)">32-bit ×0.1 kWh ✅</td></tr>
+      <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px;color:var(--blue)">3144</td><td style="padding:4px 8px">Work Mode / Priority</td><td style="padding:4px 8px;color:var(--muted)">0=Load First, 1=Battery First, 2=Grid First ✅ — read only, mode set via slot enables</td></tr>
+    </table>
+
+    <p style="font-size:.75rem;color:var(--muted);margin-top:1rem">⚠️ <strong>Time slot write sequence:</strong> Always disable (write enable=0) before writing start/stop times, then re-enable. Writing times to an enabled slot may be rejected or corrupt values.</p>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:.4rem">⚠️ <strong>Work mode:</strong> Controlled entirely by slot enables — Load First = all enables=0, Battery First = BF slot enabled, Grid First = GF slot enabled. Register 3144 is read-only.</p>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:.4rem">Time encoding: high byte = hours (0–23), low byte = minutes (0–59). e.g. 23:30 = 0x171E = 5918, 05:30 = 0x051E = 1310, 23:59 = 0x173B = 5947.</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Verify modal -->
+<div id="verifyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center">
+  <div class="card" style="min-width:320px;max-width:480px;width:90%">
+    <h3 style="margin-bottom:1rem">✓ Inverter Verification</h3>
+    <div id="verifyContent">Reading from inverter...</div>
+    <br>
+    <button class="btn btn-outline" onclick="document.getElementById('verifyModal').style.display='none'">Close</button>
+  </div>
+</div>
+
+<!-- Unlock modal -->
+<div id="unlockModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center">
+  <div class="card" style="min-width:280px;max-width:360px;width:90%">
+    <h3 style="margin-bottom:1rem">🔒 Controls Locked</h3>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Enter PIN to unlock controls</p>
+    <input type="password" id="unlockPin" placeholder="PIN" maxlength="6" style="margin-bottom:.75rem">
+    <div style="display:flex;gap:.5rem">
+      <button class="btn btn-primary" onclick="submitUnlock()">Unlock</button>
+      <button class="btn btn-outline" onclick="document.getElementById('unlockModal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const MODES = ['Load First','Battery First','Grid First'];
+const BATT_STATE = {0:'Idle',3:'Fault'};
+const STATUS = {0:'Waiting',1:'Normal',3:'Fault',10:'Standby'};
+let data = {}, chargeSlots = [], dischargeSlots = [];
+let evModeActive = false; // tracked independently from work mode
+
+// Chart history - keep last 240 points (20 min at 5s intervals)
+const MAX_POINTS = 240;
+const chartHistory = { labels:[], solar:[], load:[], gridImport:[], gridExport:[], battCharge:[], battDischarge:[] };
+
+// Init chart
+const ctx = document.getElementById('powerChart').getContext('2d');
+const powerChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: chartHistory.labels,
+    datasets: [
+      { label:'Solar W',          data: chartHistory.solar,        borderColor:'#fbbf24', backgroundColor:'rgba(251,191,36,.1)',  borderWidth:1.5, pointRadius:0, fill:true,  tension:0.3 },
+      { label:'Load W',           data: chartHistory.load,         borderColor:'#fb923c', backgroundColor:'rgba(251,146,60,.05)', borderWidth:1.5, pointRadius:0, fill:false, tension:0.3 },
+      { label:'Grid Import W',    data: chartHistory.gridImport,   borderColor:'#60a5fa', backgroundColor:'rgba(96,165,250,.05)', borderWidth:1.5, pointRadius:0, fill:false, tension:0.3 },
+      { label:'Grid Export W',    data: chartHistory.gridExport,   borderColor:'#818cf8', backgroundColor:'rgba(129,140,248,.05)',borderWidth:1.5, pointRadius:0, fill:false, tension:0.3 },
+      { label:'Batt Charge W',    data: chartHistory.battCharge,   borderColor:'#4ade80', backgroundColor:'rgba(74,222,128,.05)', borderWidth:1.5, pointRadius:0, fill:false, tension:0.3 },
+      { label:'Batt Discharge W', data: chartHistory.battDischarge,borderColor:'#f87171', backgroundColor:'rgba(248,113,113,.05)',borderWidth:1.5, pointRadius:0, fill:false, tension:0.3 },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    plugins: { legend:{ labels:{ color:'#8892a4', boxWidth:12, font:{size:11} } } },
+    scales: {
+      x: { ticks:{ color:'#8892a4', maxTicksLimit:6, font:{size:10} }, grid:{ color:'rgba(255,255,255,.05)' } },
+      y: { ticks:{ color:'#8892a4', font:{size:10} }, grid:{ color:'rgba(255,255,255,.05)' }, title:{ display:true, text:'Watts', color:'#8892a4', font:{size:10} } }
+    }
+  }
+});
+
+function updateChart(d) {
+  const t = new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  chartHistory.labels.push(t);
+  chartHistory.solar.push(parseFloat(d.pv_total_power) || 0);
+  chartHistory.load.push(parseFloat(d.load_power) || 0);
+  chartHistory.gridImport.push(parseFloat(d.ac_to_user) || 0);
+  chartHistory.gridExport.push(parseFloat(d.ac_to_grid) || 0);
+  chartHistory.battCharge.push(parseFloat(d.charge_power) || 0);
+  chartHistory.battDischarge.push(parseFloat(d.discharge_power) || 0);
+
+  if (chartHistory.labels.length > MAX_POINTS) {
+    ['labels','solar','load','gridImport','gridExport','battCharge','battDischarge'].forEach(k => chartHistory[k].shift());
+  }
+  powerChart.update('none');
+}
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = ok ? 'ok' : 'err'; t.style.display='block';
+  setTimeout(() => t.style.display='none', 3000);
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function updateDashboard(d) {
+
+  setText('pvTotal', d.pv_total_power ?? '--');
+  setText('pv1p', d.pv1_power ?? '--');
+  setText('pv2p', d.pv2_power ?? '--');
+  setText('pv1v', (d.pv1_voltage ?? '--') + 'V');
+  setText('pv1a', (d.pv1_current ?? '--') + 'A');
+  setText('pv1pw', (d.pv1_power ?? '--') + 'W');
+  setText('pv2v', (d.pv2_voltage ?? '--') + 'V');
+  setText('pv2a', (d.pv2_current ?? '--') + 'A');
+  setText('pv2pw', (d.pv2_power ?? '--') + 'W');
+
+  const soc = d.soc ?? 0;
+  setText('soc', soc); setText('soc2', soc);
+  document.getElementById('socBar').style.width = soc+'%';
+  document.getElementById('socBar2').style.width = soc+'%';
+
+  const net = (d.charge_power || 0) - (d.discharge_power || 0);
+  const absNet = Math.abs(net).toFixed(0);
+  const battLabel = net > 10  ? `↑ ${absNet}W charging` :
+                    net < -10 ? `↓ ${absNet}W discharging` : 'Idle';
+  const battColour = net > 10 ? 'var(--accent)' : net < -10 ? 'var(--red)' : 'var(--muted)';
+  const battLabelEl = document.getElementById('battPwrLabel');
+  if (battLabelEl) { battLabelEl.textContent = battLabel; battLabelEl.style.color = battColour; }
+  setText('battPwr', absNet);
+  setText('battPwr2', absNet);
+  setText('battDir', net > 10 ? '↑ Charging' : net < -10 ? '↓ Discharging' : 'Idle');
+  setText('acChargePwr', parseFloat(d.ac_charge_to_battery || 0).toFixed(0));
+  setText('battV', d.battery_voltage ?? '--');
+  setText('battV2', d.battery_voltage ?? '--');
+  const bt = d.battery_temperature ?? 0;
+  setText('battTemp', d.battery_temperature ?? '--');
+  document.getElementById('battTemp').parentElement.style.color =
+    bt > 45 ? 'var(--red)' : bt > 35 ? 'var(--orange)' : 'var(--text)';
+  // Derive battery state from actual power values rather than raw status code
+  const chgPwr  = parseFloat(d.charge_power)    || 0;
+  const dischgPwr = parseFloat(d.discharge_power) || 0;
+  const battStateStr = dischgPwr > 10 ? '🔽 Discharging' :
+                       chgPwr    > 10 ? '🔼 Charging' : 'Idle';
+  setText('battState', battStateStr);
+  setText('chgPwr', (d.charge_power ?? '--') + 'W');
+  setText('dischgPwr', (d.discharge_power ?? '--') + 'W');
+
+  const gridImport = parseFloat(d.ac_to_user) || 0;
+  const gridExport = parseFloat(d.ac_to_grid) || 0;
+  setText('gridImport', gridImport.toFixed(0));
+  setText('gridExport', gridExport.toFixed(0));
+  setText('gridV', d.grid_voltage ?? '--');
+  setText('gridHz', d.grid_frequency ?? '--');
+  setText('loadPwr', d.load_power ?? '--');
+  const it = d.inverter_temperature ?? 0;
+  setText('invTemp', (d.inverter_temperature ?? '--') + '°C');
+  document.getElementById('invTemp').style.color =
+    it > 70 ? 'var(--red)' : it > 55 ? 'var(--orange)' : 'var(--text)';
+  setText('ipmTemp', (d.ipm_temperature ?? '--') + '°C');
+  setText('boostTemp', (d.boost_temperature ?? '--') + '°C');
+  setText('invStatus', STATUS[+d.inverter_status] ?? 'Normal');
+  setText('invTime', d.inverter_time ?? '--');
+  if (document.getElementById('cfgInvTime')) setText('cfgInvTime', d.inverter_time ?? '--');
+
+  // Energy page
+  setText('ePvToday', (d.pv_energy_today ?? '--') + 'kWh');
+  setText('eGridToday', (d.energy_to_grid_today ?? '--') + 'kWh');
+  setText('eUserToday', (d.energy_to_user_today ?? '--') + 'kWh');
+  setText('eLoadToday', (d.local_load_energy_today ?? '--') + 'kWh');
+  setText('eChgToday', (d.charge_energy_today ?? '--') + 'kWh');
+  setText('eDischgToday', (d.discharge_energy_today ?? '--') + 'kWh');
+  setText('eAcChgToday', (d.ac_charge_energy_today ?? '--') + 'kWh');
+  setText('eTotalGen', (d.total_generate_energy ?? '--') + 'kWh');
+  setText('eTotalGrid', (d.energy_to_grid_total ?? '--') + 'kWh');
+  setText('eTotalUser', (d.energy_to_user_total ?? '--') + 'kWh');
+  setText('eTotalLoad', (d.local_load_energy_total ?? '--') + 'kWh');
+  setText('eTotalChg', (d.charge_energy_total ?? '--') + 'kWh');
+  setText('eTotalDischg', (d.discharge_energy_total ?? '--') + 'kWh');
+
+  const wm = +d.work_mode;
+  // Restore EV mode from server-side persisted state
+  if (d.ev_mode_active !== undefined) evModeActive = !!d.ev_mode_active;
+  setText('workModeTxt', MODES[wm] ?? '--');
+  setText('battStopSoc', (d.battery_first_stop_soc ?? '--') + '%');
+  setText('gridStopSoc', (d.grid_first_stop_soc ?? '--') + '%');
+  setText('acChgEn', d.ac_charge_enabled ? '✅ Yes' : '❌ No');
+  setText('chgToday', (d.charge_energy_today ?? '--') + 'kWh');
+  setText('dischgToday', (d.discharge_energy_today ?? '--') + 'kWh');
+  setText('chgTotal', (d.charge_energy_total ?? '--') + 'kWh');
+  setText('dischgTotal', (d.discharge_energy_total ?? '--') + 'kWh');
+
+  // Control page
+  document.querySelectorAll('.mode-btn').forEach((b,i) => b.classList.toggle('active', i === wm));
+  document.getElementById('evModeToggle').checked = evModeActive;
+  setText('evModeStatus', evModeActive ? '⚡ EV Mode active — battery protected' : MODES[wm] ?? '--');
+
+  // Show/hide mode-specific panels
+  document.getElementById('batteryFirstPanel').style.display = wm === 1 ? 'block' : 'none';
+  document.getElementById('gridFirstPanel').style.display    = wm === 2 ? 'block' : 'none';
+  document.getElementById('loadFirstPanel').style.display    = wm === 0 ? 'block' : 'none';
+
+  // Populate inline schedule slots if visible
+  if (wm === 1 && chargeSlots.length) renderSlots('chargeSlotsBF', chargeSlots);
+  if (wm === 2 && dischargeSlots.length) renderSlots('dischargeSlotsBF', dischargeSlots);
+  document.getElementById('acChargeToggle').checked = !!d.ac_charge_enabled;
+  if (d.battery_first_charge_power !== undefined) {
+    document.getElementById('bfChgPwr').value = d.battery_first_charge_power;
+    setText('bfChgPwrVal', d.battery_first_charge_power + '%');
+  }
+  if (d.battery_first_stop_soc !== undefined) {
+    document.getElementById('bfStopSoc').value = d.battery_first_stop_soc;
+    setText('bfStopSocVal', d.battery_first_stop_soc + '%');
+  }
+  if (d.grid_first_charge_power !== undefined) {
+    document.getElementById('gfChgPwr').value = d.grid_first_charge_power;
+    setText('gfChgPwrVal', d.grid_first_charge_power + '%');
+  }
+  if (d.grid_first_stop_soc !== undefined) {
+    document.getElementById('gfStopSoc').value = d.grid_first_stop_soc;
+    setText('gfStopSocVal', d.grid_first_stop_soc + '%');
+  }
+
+  // Fault/warning banners
+  const faultBanner = document.getElementById('faultBanner');
+  const warnBanner  = document.getElementById('warnBanner');
+  if (d.fault_code && d.fault_code !== 0) {
+    faultBanner.style.display = 'block';
+    document.getElementById('faultText').textContent = 'Code: 0x' + d.fault_code.toString(16).toUpperCase().padStart(8,'0');
+  } else {
+    faultBanner.style.display = 'none';
+  }
+  if (d.warning_code && d.warning_code !== 0) {
+    warnBanner.style.display = 'block';
+    document.getElementById('warnText').textContent = 'Code: 0x' + d.warning_code.toString(16).toUpperCase().padStart(8,'0');
+  } else {
+    warnBanner.style.display = 'none';
+  }
+
+  setText('lastUpdated', new Date().toLocaleTimeString());
+}
+
+function renderSlots(containerId, slots) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const s = slots[i] || { start: '00:00', stop: '00:00', enabled: false };
+    container.innerHTML += `
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:.3rem">Slot ${i+1}</div>
+        <div class="slot-row">
+          <div><label style="margin:0">Start</label><input type="time" id="${containerId}_start${i}" value="${s.start}"></div>
+          <div><label style="margin:0">Stop</label><input type="time" id="${containerId}_stop${i}" value="${s.stop}"></div>
+          <div style="text-align:center"><label style="margin:0">On</label><br>
+            <label class="toggle" style="margin-top:.2rem"><input type="checkbox" id="${containerId}_en${i}" ${s.enabled?'checked':''}><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>`;
+  }
+}
+
+async function fetchStatus() {
+  try {
+    const r = await fetch('/api/status');
+    if (!r.ok) return; // keep showing last good data on HTTP error
+    data = await r.json();
+    if (data.valid) {
+      updateDashboard(data);
+      updateChart(data);
+      document.getElementById('statusDot').className = 'status-dot';
+      setText('statusText', 'Online');
+    }
+  } catch(e) {
+    // Only show offline if we've never had data
+    if (!data.valid) {
+      document.getElementById('statusDot').className = 'status-dot offline';
+      setText('statusText', 'Connecting...');
+    }
+  }
+}
+
+async function setEVMode(enable) {
+  evModeActive = enable;
+  document.getElementById('evModeToggle').checked = enable;
+  setText('evModeStatus', enable ? '⚡ EV Mode active — battery protected' : 'Off');
+  if (await post('/api/control/ev_mode', { value: enable })) {
+    toast(enable ? '⚡ EV Mode ON — battery won\'t drain for EV' : '🏠 EV Mode OFF — battery discharging to house');
+    fetchStatus();
+  } else {
+    evModeActive = !enable;
+    document.getElementById('evModeToggle').checked = !enable;
+    fetchStatus();
+  }
+}
+
+async function fetchSchedules() {
+  try {
+    const cr = await fetch('/api/charge_schedule');
+    const dr = await fetch('/api/discharge_schedule');
+    chargeSlots = await cr.json();
+    dischargeSlots = await dr.json();
+    renderSlots('chargeSlots', chargeSlots);
+    renderSlots('dischargeSlots', dischargeSlots);
+    // Also update inline slots on control page if visible
+    if (document.getElementById('chargeSlotsBF')) renderSlots('chargeSlotsBF', chargeSlots);
+    if (document.getElementById('dischargeSlotsBF')) renderSlots('dischargeSlotsBF', dischargeSlots);
+  } catch(e) {}
+}
+
+async function fetchConfig() {
+  try {
+    const r = await fetch('/api/config');
+    const c = await r.json();
+    document.getElementById('cfgHostname').value = c.hostname || '';
+    document.getElementById('cfgSlaveId').value = c.slave_id || 1;
+    document.getElementById('cfgPollInterval').value = c.poll_interval || 5;
+    document.getElementById('cfgControlLocked').checked = c.control_locked || false;
+    document.getElementById('cfgControlPin').value = c.control_pin || '';
+    document.getElementById('cfgPrometheus').checked = c.prometheus_enabled !== false;
+    document.getElementById('cfgMqttEnabled').checked = c.mqtt?.enabled || false;
+    document.getElementById('cfgMqttBroker').value = c.mqtt?.broker || '';
+    document.getElementById('cfgMqttPort').value = c.mqtt?.port || 1883;
+    document.getElementById('cfgMqttUser').value = c.mqtt?.username || '';
+    document.getElementById('cfgMqttDevice').value = c.mqtt?.device_name || 'Growatt SPH';
+    document.getElementById('cfgMqttPrefix').value = c.mqtt?.topic_prefix || 'growatt';
+    document.getElementById('cfgMqttDiscovery').value = c.mqtt?.discovery_prefix || 'homeassistant';
+    document.getElementById('cfgMqttInterval').value = c.mqtt?.publish_interval || 5;
+    toggleMqttFields();
+  } catch(e) {}
+}
+
+function toggleMqttFields() {
+  const en = document.getElementById('cfgMqttEnabled').checked;
+  document.getElementById('mqttFields').style.display = en ? 'block' : 'none';
+}
+
+
+async function setMode(m) {
+  evModeActive = false;
+  document.getElementById('evModeToggle').checked = false;
+  setText('evModeStatus', 'Off');
+  document.querySelectorAll('.mode-btn').forEach((b,i) => b.classList.toggle('active', i === m));
+  if (await post('/api/control/work_mode', { value: m })) {
+    toast('Work mode: ' + MODES[m]);
+    setTimeout(fetchStatus, 1500); // wait for inverter to confirm before updating panels
+  } else {
+    fetchStatus();
+  }
+}
+
+async function setStandby(standby) {
+  if (standby && !confirm('Put inverter into standby? This will stop all operation.')) {
+    document.getElementById('standbyToggle').checked = false;
+    return;
+  }
+  if (await post('/api/control/standby', { value: standby })) {
+    toast(standby ? '⏸ Inverter going to standby' : '▶ Inverter resuming');
+    fetchStatus();
+  } else {
+    document.getElementById('standbyToggle').checked = !standby;
+    toast('Failed', false);
+  }
+}
+
+async function setACCharge(en) {
+  if (await post('/api/control/ac_charge', { value: en })) toast('AC charge ' + (en?'enabled':'disabled'));
+  else { document.getElementById('acChargeToggle').checked = !en; toast('Failed', false); }
+}
+
+async function saveBatteryFirst() {
+  const p = +document.getElementById('bfChgPwr').value;
+  const s = +document.getElementById('bfStopSoc').value;
+  const ok1 = await post('/api/control/batt_first_charge_power', { value: p });
+  const ok2 = await post('/api/control/batt_first_stop_soc', { value: s });
+  if (ok1 && ok2) toast('Battery First settings saved');
+  else toast('Failed', false);
+}
+
+async function saveGridFirst() {
+  const p = +document.getElementById('gfChgPwr').value;
+  const s = +document.getElementById('gfStopSoc').value;
+  const ok1 = await post('/api/control/grid_first_charge_power', { value: p });
+  const ok2 = await post('/api/control/grid_first_stop_soc', { value: s });
+  if (ok1 && ok2) toast('Grid First settings saved');
+  else toast('Failed', false);
+}
+
+async function saveChargeSchedule() {
+  const prefix = document.getElementById('chargeSlots_start0') ? 'chargeSlots' :
+                 document.getElementById('chargeSlotsBF_start0') ? 'chargeSlotsBF' : 'chargeSlots';
+  let ok = true;
+  for (let i = 0; i < 3; i++) {
+    const start = document.getElementById(`${prefix}_start${i}`)?.value || '00:00';
+    const stop  = document.getElementById(`${prefix}_stop${i}`)?.value  || '00:00';
+    const en    = document.getElementById(`${prefix}_en${i}`)?.checked  || false;
+    if (!await post('/api/control/charge_slot', { slot: i+1, start, stop, enabled: en })) ok = false;
+  }
+  toast(ok ? 'Charge schedule updated' : 'Charge schedule failed', ok);
+}
+
+async function saveDischargeSchedule() {
+  const prefix = document.getElementById('dischargeSlots_start0') ? 'dischargeSlots' :
+                 document.getElementById('dischargeSlotsBF_start0') ? 'dischargeSlotsBF' : 'dischargeSlots';
+  let ok = true;
+  for (let i = 0; i < 3; i++) {
+    const start = document.getElementById(`${prefix}_start${i}`)?.value || '00:00';
+    const stop  = document.getElementById(`${prefix}_stop${i}`)?.value  || '00:00';
+    const en    = document.getElementById(`${prefix}_en${i}`)?.checked  || false;
+    if (!await post('/api/control/discharge_slot', { slot: i+1, start, stop, enabled: en })) ok = false;
+  }
+  toast(ok ? 'Discharge schedule updated' : 'Discharge schedule failed', ok);
+}
+
+async function saveConfig() {
+  const cfg = {
+    hostname: document.getElementById('cfgHostname').value,
+    slave_id: +document.getElementById('cfgSlaveId').value,
+    poll_interval: +document.getElementById('cfgPollInterval').value,
+    control_locked: document.getElementById('cfgControlLocked').checked,
+    control_pin: document.getElementById('cfgControlPin').value,
+    prometheus_enabled: document.getElementById('cfgPrometheus').checked,
+    mqtt: {
+      enabled: document.getElementById('cfgMqttEnabled').checked,
+      broker: document.getElementById('cfgMqttBroker').value,
+      port: +document.getElementById('cfgMqttPort').value,
+      username: document.getElementById('cfgMqttUser').value,
+      password: document.getElementById('cfgMqttPass').value,
+      device_name: document.getElementById('cfgMqttDevice').value,
+      topic_prefix: document.getElementById('cfgMqttPrefix').value,
+      discovery_prefix: document.getElementById('cfgMqttDiscovery').value,
+      publish_interval: +document.getElementById('cfgMqttInterval').value
+    }
+  };
+  if (await post('/api/config', cfg)) toast('Settings saved — reboot to apply');
+  else toast('Failed to save', false);
+}
+
+async function verifySettings() {
+  const modal = document.getElementById('verifyModal');
+  const content = document.getElementById('verifyContent');
+  modal.style.display = 'flex';
+  content.innerHTML = 'Reading from inverter...';
+  try {
+    const r = await fetch('/api/verify');
+    const v = await r.json();
+    const modeNames = ['Load First','Battery First','Grid First'];
+    content.innerHTML = `
+      <div class="row"><span>Work Mode</span><span class="val">${modeNames[v.work_mode] ?? 'Unknown ('+v.work_mode+')'}</span></div>
+      <div class="row"><span>Battery First Charge Power</span><span class="val">${v.battery_first_charge_power ?? '--'}%</span></div>
+      <div class="row"><span>Battery First Stop SOC</span><span class="val">${v.battery_first_stop_soc ?? '--'}%</span></div>
+      <div class="row"><span>Grid First Charge Power</span><span class="val">${v.grid_first_charge_power ?? '--'}%</span></div>
+      <div class="row"><span>Grid First Stop SOC</span><span class="val">${v.grid_first_stop_soc ?? '--'}%</span></div>
+      <div class="row"><span>AC Charge Enabled</span><span class="val">${v.ac_charge_enabled ? '✅ Yes' : '❌ No'}</span></div>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.75rem">These values are read directly from the inverter's holding registers.</p>`;
+  } catch(e) {
+    content.innerHTML = '<span style="color:var(--red)">Failed to read from inverter</span>';
+  }
+}
+
+function showLockedError() {
+  document.getElementById('unlockModal').style.display = 'flex';
+}
+
+async function submitUnlock() {
+  const pin = document.getElementById('unlockPin').value;
+  const r = await fetch('/api/unlock', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({pin})
+  });
+  if (r.ok) {
+    document.getElementById('unlockModal').style.display = 'none';
+    document.getElementById('unlockPin').value = '';
+    toast('Controls unlocked');
+    fetchConfig();
+  } else {
+    toast('Wrong PIN', false);
+  }
+}
+
+// Wrap post to handle locked responses
+// Lock-aware post wrapper
+async function post(url, body) {
+  const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (r.status === 423) { showLockedError(); return false; }
+  return r.ok;
+}
+
+// Register read/write
+const regHistory = [];
+
+document.getElementById('writeVal').addEventListener('input', function() {
+  const v = parseInt(this.value) || 0;
+  document.getElementById('writeHex').textContent = '0x' + v.toString(16).toUpperCase().padStart(4,'0');
+});
+
+async function readRegisters() {
+  const addr  = document.getElementById('regAddr').value;
+  const count = document.getElementById('regCount').value;
+  const type  = document.getElementById('regType').value;
+  const result = document.getElementById('regReadResult');
+  result.innerHTML = 'Reading...';
+
+  try {
+    const r = await fetch(`/api/register/read?addr=${addr}&count=${count}&type=${type}`);
+    const d = await r.json();
+    if (d.ok) {
+      let html = '<table style="width:100%;border-collapse:collapse">';
+      html += '<tr style="color:var(--muted)"><th style="text-align:left;padding:2px 8px">Addr</th><th style="text-align:right;padding:2px 8px">Raw</th><th style="text-align:right;padding:2px 8px">÷10</th><th style="text-align:right;padding:2px 8px">÷100</th><th style="text-align:right;padding:2px 8px">Hex</th><th style="text-align:right;padding:2px 8px">Signed</th></tr>';
+      for (const reg of d.registers) {
+        html += `<tr style="border-top:1px solid var(--border)">
+          <td style="padding:3px 8px;color:var(--accent)">${reg.addr}</td>
+          <td style="padding:3px 8px;text-align:right">${reg.raw}</td>
+          <td style="padding:3px 8px;text-align:right;color:var(--muted)">${reg.div10}</td>
+          <td style="padding:3px 8px;text-align:right;color:var(--muted)">${reg.div100}</td>
+          <td style="padding:3px 8px;text-align:right;color:var(--purple)">0x${reg.hex.toUpperCase().padStart(4,'0')}</td>
+          <td style="padding:3px 8px;text-align:right;color:var(--muted)">${reg.signed}</td>
+        </tr>`;
+      }
+      html += '</table>';
+      result.innerHTML = html;
+      // Add to history
+      const entry = `[${new Date().toLocaleTimeString()}] ${type.toUpperCase()} ${addr}-${parseInt(addr)+parseInt(count)-1}: ${d.registers.map(r=>r.raw).join(', ')}`;
+      regHistory.unshift(entry);
+      if (regHistory.length > 20) regHistory.pop();
+      document.getElementById('regHistory').innerHTML = regHistory.map(e => `<div style="padding:2px 0;border-bottom:1px solid var(--border)">${e}</div>`).join('');
+    } else {
+      result.innerHTML = `<span style="color:var(--red)">${d.error}</span>`;
+    }
+  } catch(e) {
+    result.innerHTML = '<span style="color:var(--red)">Request failed</span>';
+  }
+}
+
+async function writeRegister() {
+  const addr = parseInt(document.getElementById('writeAddr').value);
+  const val  = parseInt(document.getElementById('writeVal').value);
+  const result = document.getElementById('regWriteResult');
+
+  if (!confirm(`Write value ${val} (0x${val.toString(16).toUpperCase().padStart(4,'0')}) to holding register ${addr}?`)) return;
+
+  try {
+    const r = await fetch('/api/register/write', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({addr, value: val})
+    });
+    if (r.status === 423) { showLockedError(); return; }
+    const d = await r.json();
+    if (d.ok) {
+      result.innerHTML = `<span style="color:var(--accent)">✅ Written ${val} to register ${addr}</span>`;
+      toast('Register written');
+    } else {
+      result.innerHTML = `<span style="color:var(--red)">❌ ${d.error}</span>`;
+    }
+  } catch(e) {
+    result.innerHTML = '<span style="color:var(--red)">Request failed</span>';
+  }
+}
+
+async function syncTime() {
+  const now = new Date();
+  const body = {
+    year: now.getFullYear(), month: now.getMonth()+1, day: now.getDate(),
+    hour: now.getHours(), minute: now.getMinutes(), second: now.getSeconds()
+  };
+  if (await post('/api/time/sync', body)) {
+    toast('⏰ Inverter time synced');
+    setTimeout(fetchStatus, 1000);
+  } else toast('Time sync failed', false);
+}
+
+async function reboot() {
+  await fetch('/api/reboot', { method:'POST' });
+  toast('Rebooting...');
+}
+
+// Init
+fetchStatus();
+fetchSchedules();
+fetchConfig();
+setInterval(fetchStatus, 5000);
+setInterval(fetchSchedules, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "type": "datasource",
+      "pluginId": "prometheus"
+    }
+  ],
+  "title": "Growatt SPH-6000TL",
+  "uid": "growatt-sph6000tl",
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": { "from": "now-3h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "type": "stat", "title": "Battery SOC",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "steps": [
+            { "color": "red", "value": 0 },
+            { "color": "orange", "value": 20 },
+            { "color": "green", "value": 50 }
+          ]},
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "textMode": "auto", "graphMode": "area" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_battery_soc", "legendFormat": "SOC %" }]
+    },
+    {
+      "id": 2, "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "type": "stat", "title": "Solar Power",
+      "fieldConfig": { "defaults": { "unit": "watt", "color": { "fixedColor": "#fbbf24", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_pv_total_power", "legendFormat": "Solar W" }]
+    },
+    {
+      "id": 3, "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "type": "stat", "title": "Grid Import",
+      "fieldConfig": { "defaults": { "unit": "watt", "color": { "fixedColor": "#60a5fa", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_ac_power_to_user", "legendFormat": "Import W" }]
+    },
+    {
+      "id": 4, "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "type": "stat", "title": "Grid Export",
+      "fieldConfig": { "defaults": { "unit": "watt", "color": { "fixedColor": "#818cf8", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_ac_power_to_grid", "legendFormat": "Export W" }]
+    },
+    {
+      "id": 5, "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "type": "stat", "title": "Load Power",
+      "fieldConfig": { "defaults": { "unit": "watt", "color": { "fixedColor": "#fb923c", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_load_power", "legendFormat": "Load W" }]
+    },
+    {
+      "id": 6, "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "type": "stat", "title": "Battery Voltage",
+      "fieldConfig": { "defaults": { "unit": "volt", "color": { "fixedColor": "#4ade80", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_battery_voltage", "legendFormat": "Voltage V" }]
+    },
+    {
+      "id": 10, "gridPos": { "x": 0, "y": 4, "w": 24, "h": 8 },
+      "type": "timeseries", "title": "Power History",
+      "fieldConfig": {
+        "defaults": { "unit": "watt", "custom": { "lineWidth": 1.5, "fillOpacity": 10, "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Solar W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#fbbf24", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Load W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#fb923c", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Grid Import W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#60a5fa", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Grid Export W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#818cf8", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Batt Charge W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#4ade80", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Batt Discharge W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#f87171", "mode": "fixed" } }] }
+        ]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } },
+      "targets": [
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_pv_total_power", "legendFormat": "Solar W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_load_power", "legendFormat": "Load W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_ac_power_to_user", "legendFormat": "Grid Import W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_ac_power_to_grid", "legendFormat": "Grid Export W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_charge_power", "legendFormat": "Batt Charge W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_discharge_power", "legendFormat": "Batt Discharge W" }
+      ]
+    },
+    {
+      "id": 20, "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "type": "timeseries", "title": "Battery SOC & Power",
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 1.5, "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "SOC %" }, "properties": [
+            { "id": "unit", "value": "percent" },
+            { "id": "color", "value": { "fixedColor": "#4ade80", "mode": "fixed" } },
+            { "id": "custom.axisPlacement", "value": "right" }
+          ]},
+          { "matcher": { "id": "byName", "options": "Charge W" }, "properties": [
+            { "id": "unit", "value": "watt" },
+            { "id": "color", "value": { "fixedColor": "#4ade80", "mode": "fixed" } }
+          ]},
+          { "matcher": { "id": "byName", "options": "Discharge W" }, "properties": [
+            { "id": "unit", "value": "watt" },
+            { "id": "color", "value": { "fixedColor": "#f87171", "mode": "fixed" } }
+          ]}
+        ]
+      },
+      "targets": [
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_battery_soc", "legendFormat": "SOC %" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_charge_power", "legendFormat": "Charge W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_discharge_power", "legendFormat": "Discharge W" }
+      ]
+    },
+    {
+      "id": 21, "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "type": "timeseries", "title": "PV Generation",
+      "fieldConfig": {
+        "defaults": { "unit": "watt", "custom": { "lineWidth": 1.5, "fillOpacity": 20, "spanNulls": true } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "PV1 W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#fbbf24", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "PV2 W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#fb923c", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Total W" }, "properties": [{ "id": "color", "value": { "fixedColor": "#fff", "mode": "fixed" } }] }
+        ]
+      },
+      "targets": [
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_pv1_power", "legendFormat": "PV1 W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_pv2_power", "legendFormat": "PV2 W" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_pv_total_power", "legendFormat": "Total W" }
+      ]
+    },
+    {
+      "id": 30, "gridPos": { "x": 0, "y": 20, "w": 6, "h": 4 },
+      "type": "stat", "title": "Today — PV Generation",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#fbbf24", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_pv_energy_today", "legendFormat": "kWh" }]
+    },
+    {
+      "id": 31, "gridPos": { "x": 6, "y": 20, "w": 6, "h": 4 },
+      "type": "stat", "title": "Today — Grid Import",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#60a5fa", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_energy_to_user_today", "legendFormat": "kWh" }]
+    },
+    {
+      "id": 32, "gridPos": { "x": 12, "y": 20, "w": 6, "h": 4 },
+      "type": "stat", "title": "Today — Grid Export",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#818cf8", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_energy_to_grid_today", "legendFormat": "kWh" }]
+    },
+    {
+      "id": 33, "gridPos": { "x": 18, "y": 20, "w": 6, "h": 4 },
+      "type": "stat", "title": "Today — Battery Charged",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#4ade80", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_charge_energy_today", "legendFormat": "kWh" }]
+    },
+    {
+      "id": 40, "gridPos": { "x": 0, "y": 24, "w": 8, "h": 4 },
+      "type": "stat", "title": "Inverter Temperature",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": { "steps": [
+            { "color": "green", "value": 0 },
+            { "color": "orange", "value": 55 },
+            { "color": "red", "value": 70 }
+          ]},
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_inverter_temperature", "legendFormat": "°C" }]
+    },
+    {
+      "id": 41, "gridPos": { "x": 8, "y": 24, "w": 8, "h": 4 },
+      "type": "stat", "title": "Battery Temperature",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": { "steps": [
+            { "color": "blue", "value": 0 },
+            { "color": "green", "value": 10 },
+            { "color": "orange", "value": 35 },
+            { "color": "red", "value": 45 }
+          ]},
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_battery_temperature", "legendFormat": "°C" }]
+    },
+    {
+      "id": 42, "gridPos": { "x": 16, "y": 24, "w": 8, "h": 4 },
+      "type": "stat", "title": "Grid Voltage / Frequency",
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "#60a5fa", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_grid_voltage", "legendFormat": "Voltage V" },
+        { "datasource": "${DS_PROMETHEUS}", "expr": "growatt_grid_frequency", "legendFormat": "Frequency Hz" }
+      ]
+    },
+    {
+      "id": 50, "gridPos": { "x": 0, "y": 28, "w": 12, "h": 4 },
+      "type": "stat", "title": "Lifetime — Total Generated",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#fbbf24", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_total_generate_energy", "legendFormat": "kWh" }]
+    },
+    {
+      "id": 51, "gridPos": { "x": 12, "y": 28, "w": 6, "h": 4 },
+      "type": "stat", "title": "Lifetime — Total Charged",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#4ade80", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_charge_energy_total", "legendFormat": "kWh" }]
+    },
+    {
+      "id": 52, "gridPos": { "x": 18, "y": 28, "w": 6, "h": 4 },
+      "type": "stat", "title": "Lifetime — Total Discharged",
+      "fieldConfig": { "defaults": { "unit": "kwatth", "color": { "fixedColor": "#f87171", "mode": "fixed" } } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
+      "targets": [{ "datasource": "${DS_PROMETHEUS}", "expr": "growatt_discharge_energy_total", "legendFormat": "kWh" }]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# Add this to your prometheus.yml scrape_configs section:
+
+scrape_configs:
+  - job_name: 'growatt'
+    scrape_interval: 10s
+    scrape_timeout: 8s
+    static_configs:
+      - targets: ['growatt.local:80']  # or use IP e.g. 192.168.0.x:80
+    metrics_path: /metrics
+
+# Add this to your prometheus.yml rule_files section:
+rule_files:
+  - 'alerts.yml'  # path to the alerts file
